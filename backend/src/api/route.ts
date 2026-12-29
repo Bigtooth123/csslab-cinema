@@ -275,7 +275,9 @@ export async function GET(req:Request){
  FROM pool p JOIN members m ON p.author=m.id LEFT JOIN google_accounts g ON g.member=m.id
  LEFT JOIN current_round r ON 1=1 WHERE p.removed=0 ORDER BY p.watched DESC,p.id DESC`),
  q(`SELECT * FROM rounds WHERE subset ${channel} ORDER BY id DESC LIMIT 1`),
- q("SELECT b.film, CASE WHEN b.member=? THEN b.member END AS member,b.member AS _uid,g.email AS _email,"+displayName+" AS name FROM choices b JOIN rounds r ON b.round=r.id JOIN members m ON m.id=b.member LEFT JOIN google_accounts g ON g.member=m.id WHERE (r.status IN ('open','tie','closed') AND r.subset "+channel+") OR (r.status='done' AND r.winner=b.film) ORDER BY b.rowid",me.id),
+ // Archived rounds are never shown here. Starting from rounds (CROSS JOIN pins that order) reads
+ // only the votes of the other rounds instead of the whole history on every refresh.
+ q("SELECT b.film, CASE WHEN b.member=? THEN b.member END AS member,b.member AS _uid,g.email AS _email,"+displayName+" AS name FROM rounds r CROSS JOIN choices b ON b.round=r.id JOIN members m ON m.id=b.member LEFT JOIN google_accounts g ON g.member=m.id WHERE r.status IN ('open','tie','closed') AND r.subset "+channel+" ORDER BY b.rowid",me.id),
  q('SELECT m.id,'+displayName+' AS name,m.active,g.email AS account FROM members m LEFT JOIN google_accounts g ON g.member=m.id WHERE ?=1',me.id),
  q("SELECT r.film,CASE WHEN r.anonymous=0 OR r.member=? THEN r.member ELSE NULL END AS member,r.score,r.body,r.updated,r.anonymous,CASE WHEN r.anonymous=1 THEN '匿名' ELSE "+displayName+" END AS name,CASE WHEN r.anonymous=1 THEN NULL ELSE g.email END AS _email FROM reviews r JOIN members m ON m.id=r.member LEFT JOIN google_accounts g ON g.member=m.id ORDER BY r.updated DESC",me.id)])
  const avatarMap=new Map<number,string>()
